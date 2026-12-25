@@ -145,7 +145,12 @@ def parse_zap_json_report(report_data: Dict[str, object], fallback_url: str) -> 
 
 def _run_zap_sync(target_url: str, settings: Settings) -> List[RawFinding]:
     """Execute zap-baseline.py (passive only) and parse generated JSON report."""
+    import os
+    from urllib.parse import urlsplit
+
     with tempfile.TemporaryDirectory(prefix="vulnscope_zap_") as tmp_dir:
+        # Ensure the ZAP container user (UID 1000) can write zap_report.json.
+        os.chmod(tmp_dir, 0o777)
         report_file = Path(tmp_dir) / "zap_report.json"
 
         if settings.zap_runner.lower() == "docker":
@@ -153,6 +158,12 @@ def _run_zap_sync(target_url: str, settings: Settings) -> List[RawFinding]:
                 "docker",
                 "run",
                 "--rm",
+            ]
+            # Allow container to reach loopback lab targets when running on Linux host
+            host = (urlsplit(target_url).hostname or "").lower()
+            if host in ("localhost", "127.0.0.1", "::1"):
+                cmd.extend(["--network", "host"])
+            cmd.extend([
                 "-v",
                 f"{tmp_dir}:/zap/wrk:rw",
                 settings.zap_docker_image,
@@ -164,7 +175,7 @@ def _run_zap_sync(target_url: str, settings: Settings) -> List[RawFinding]:
                 "-I",  # Do not return failure exit code on passive warnings
                 "-m",
                 "1",   # Limit passive spider to 1 minute
-            ]
+            ])
         else:
             cmd = [
                 settings.zap_local_path,

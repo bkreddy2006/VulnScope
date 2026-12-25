@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Shield, Lock, Mail, User as UserIcon, AlertCircle, ArrowRight } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
@@ -16,6 +16,10 @@ export const AuthPage: React.FC<{ mode: "login" | "register" }> = ({ mode }) => 
   const [submitting, setSubmitting] = useState(false);
 
   const isRegister = mode === "register";
+
+  useEffect(() => {
+    setError(null);
+  }, [mode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

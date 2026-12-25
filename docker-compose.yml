@@ -21,7 +21,7 @@ services:
       ZAP_DOCKER_IMAGE: ${ZAP_DOCKER_IMAGE:-ghcr.io/zaproxy/zaproxy:stable}
     volumes:
       - vulnscope_data:/app/data
-      - ./reports:/app/reports
+      - vulnscope_reports:/app/reports
     ports:
       - "8000:8000"
     healthcheck:
@@ -55,3 +55,4 @@ services:
 
 volumes:
   vulnscope_data:
+  vulnscope_reports:

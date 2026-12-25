@@ -205,10 +205,18 @@ JUICE_SHOP_URL=http://127.0.0.1:3000 pytest app/tests/test_juice_shop_integratio
 
 ## Screenshots
 
-- `[Dashboard Screenshot Placeholder — docs/screenshots/dashboard.png]`
-- `[Active Scan Screenshot Placeholder — docs/screenshots/active-scan.png]`
-- `[Finding Details Screenshot Placeholder — docs/screenshots/finding-details.png]`
-- `[PDF Report Preview Placeholder — docs/screenshots/pdf-report.png]`
+### Sign In
+![VulnScope Sign In](docs/screenshots/login.png)
+
+> Run `docker compose --profile lab up --build` locally and open `http://localhost:5173` to capture your own Dashboard, Active Scan, and Finding Details screenshots under `docs/screenshots/`.
+
+### Accessing Reports From Docker
+
+Generated PDFs are stored inside the persistent named volume `vulnscope_reports` (avoiding host bind-mount permission issues for the non-root backend user). Download them directly from the UI/API, or copy them to your host:
+
+```bash
+docker compose cp backend:/app/reports ./reports
+```
 
 ---
 

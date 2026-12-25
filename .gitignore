@@ -27,6 +27,7 @@ reports/*.pdf
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+*.tsbuildinfo
 npm-debug.log*
 
 # IDE / OS

@@ -241,6 +241,7 @@ def generate_scan_pdf_report(db: Session, scan: Scan) -> Path:
         fontName="Helvetica-Bold",
         fontSize=7.5,
         leading=10,
+        spaceAfter=4,
         textColor=_MUTED,
     )
     code_style = ParagraphStyle(
@@ -250,10 +251,8 @@ def generate_scan_pdf_report(db: Session, scan: Scan) -> Path:
         fontSize=7.5,
         leading=10.5,
         textColor=_NAVY,
-        backColor=_SURFACE,
-        borderColor=_BORDER,
-        borderWidth=0.5,
-        borderPadding=6,
+        leftIndent=0,
+        rightIndent=0,
     )
 
     doc = SimpleDocTemplate(
@@ -381,21 +380,23 @@ def generate_scan_pdf_report(db: Session, scan: Scan) -> Path:
     )
 
     if module_statuses:
+        mod_hdr_style = ParagraphStyle("ModHdr", parent=body_style, fontSize=8, leading=10, textColor=colors.white)
+        mod_cell_style = ParagraphStyle("ModCell", parent=body_style, fontSize=7.5, leading=10, textColor=_SLATE)
         mod_rows = [[
-            Paragraph(f"<font color='white'><b>{label}</b></font>", body_style)
+            Paragraph(f"<b>{label}</b>", mod_hdr_style)
             for label in ("Scanner Module", "Status", "Findings", "Duration", "Notes")
         ]]
         for mod_key, info in module_statuses.items():
             dur = f"{info.get('duration_ms')} ms" if info.get("duration_ms") is not None else "—"
             note = info.get("message") or info.get("error") or ""
             mod_rows.append([
-                Paragraph(_safe(info.get("label") or mod_key), body_style),
-                Paragraph(_safe(str(info.get("status", "")).upper()), body_style),
-                Paragraph(str(info.get("findings_count", 0)), body_style),
-                Paragraph(dur, body_style),
-                Paragraph(_safe(note[:90]), body_style),
+                Paragraph(_safe(info.get("label") or mod_key), mod_cell_style),
+                Paragraph(_safe(str(info.get("status", "")).upper()), mod_cell_style),
+                Paragraph(str(info.get("findings_count", 0)), mod_cell_style),
+                Paragraph(dur, mod_cell_style),
+                Paragraph(_safe(note[:90]), mod_cell_style),
             ])
-        mod_table = Table(mod_rows, colWidths=[1.75 * inch, 0.85 * inch, 0.62 * inch, 0.78 * inch, 3.2 * inch])
+        mod_table = Table(mod_rows, colWidths=[1.65 * inch, 1.05 * inch, 0.75 * inch, 0.75 * inch, 3.0 * inch])
         mod_table.setStyle(
             TableStyle(
                 [
@@ -476,9 +477,26 @@ def generate_scan_pdf_report(db: Session, scan: Scan) -> Path:
             if finding.why_it_matters:
                 block.append(Paragraph(f"<b>Why This Matters:</b> {_safe(finding.why_it_matters)}", body_style))
             if finding.evidence:
+                block.append(Spacer(1, 3))
                 block.append(Paragraph("<b>Observed Evidence (Sanitized):</b>", small_label))
-                block.append(Paragraph(_safe(finding.evidence[:900]), code_style))
-                block.append(Spacer(1, 4))
+                ev_table = Table(
+                    [[Paragraph(_safe(finding.evidence[:900]), code_style)]],
+                    colWidths=[7.2 * inch],
+                )
+                ev_table.setStyle(
+                    TableStyle(
+                        [
+                            ("BACKGROUND", (0, 0), (-1, -1), _SURFACE),
+                            ("BOX", (0, 0), (-1, -1), 0.5, _BORDER),
+                            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                            ("TOPPADDING", (0, 0), (-1, -1), 6),
+                            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                        ]
+                    )
+                )
+                block.append(ev_table)
+                block.append(Spacer(1, 6))
             block.append(Paragraph(f"<b>Remediation:</b> {_safe(finding.remediation)}", body_style))
 
             try:
@@ -496,25 +514,27 @@ def generate_scan_pdf_report(db: Session, scan: Scan) -> Path:
     # ------------------------------------------------------------------
     # Limitations & Disclaimer
     # ------------------------------------------------------------------
-    story.append(Spacer(1, 0.1 * inch))
-    story.append(Paragraph("4. Testing Limitations &amp; Disclaimer", h2_style))
-    story.append(HRFlowable(width="100%", thickness=0.6, color=_BORDER, spaceAfter=6))
     story.append(
-        Paragraph(
-            "<b>Testing Limitations:</b> This automated assessment performs passive HTTP/TLS/cookie/CORS/header "
-            "analysis, safe HTTP method checks, and optional OWASP ZAP baseline inspection. It does NOT perform "
-            "destructive exploitation, authenticated business-logic testing, SQL injection exploitation, or full "
-            "source-code review. Absence of findings does not guarantee absence of vulnerabilities.",
-            body_style,
-        )
-    )
-    story.append(
-        Paragraph(
-            "<b>Authorization Disclaimer:</b> This report was generated solely for the target explicitly confirmed "
-            "as owned or authorized for testing by the initiating user. VulnScope must only be used against systems "
-            "for which explicit written permission has been granted. All cookie values, tokens, and potential secrets "
-            "are intentionally redacted from findings and report output.",
-            body_style,
+        KeepTogether(
+            [
+                Spacer(1, 0.1 * inch),
+                Paragraph("4. Testing Limitations &amp; Disclaimer", h2_style),
+                HRFlowable(width="100%", thickness=0.6, color=_BORDER, spaceAfter=6),
+                Paragraph(
+                    "<b>Testing Limitations:</b> This automated assessment performs passive HTTP/TLS/cookie/CORS/header "
+                    "analysis, safe HTTP method checks, and optional OWASP ZAP baseline inspection. It does NOT perform "
+                    "destructive exploitation, authenticated business-logic testing, SQL injection exploitation, or full "
+                    "source-code review. Absence of findings does not guarantee absence of vulnerabilities.",
+                    body_style,
+                ),
+                Paragraph(
+                    "<b>Authorization Disclaimer:</b> This report was generated solely for the target explicitly confirmed "
+                    "as owned or authorized for testing by the initiating user. VulnScope must only be used against systems "
+                    "for which explicit written permission has been granted. All cookie values, tokens, and potential secrets "
+                    "are intentionally redacted from findings and report output.",
+                    body_style,
+                ),
+            ]
         )
     )
 
